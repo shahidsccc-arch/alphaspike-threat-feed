@@ -51,16 +51,23 @@ const ALIAS = {
 const place = (raw) => { const n = String(raw ?? '').trim(); return ALIAS[n] ?? n }
 const share = (v) => Math.round(Number(v) * 1000) / 1000
 
-async function getJson(url, headers) {
-  const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) })
-  if (!res.ok) throw new Error('status ' + res.status)
-  return res.json()
+// One retry, because OTX is sometimes slow to answer.
+async function getJson(url, headers, ms = 20000) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers, signal: AbortSignal.timeout(ms) })
+      if (!res.ok) throw new Error('status ' + res.status)
+      return await res.json()
+    } catch (err) {
+      if (attempt >= 2) throw err
+    }
+  }
 }
 
 // OTX: the 50 most recent subscribed pulses, tallied by the countries each one names as targeted.
 async function otx() {
   if (!OTX_KEY) throw new Error('OTX_API_KEY is not set')
-  const data = await getJson('https://otx.alienvault.com/api/v1/pulses/subscribed?limit=50', { 'X-OTX-API-KEY': OTX_KEY })
+  const data = await getJson('https://otx.alienvault.com/api/v1/pulses/subscribed?limit=50', { 'X-OTX-API-KEY': OTX_KEY }, 75000)
   const pulses = Array.isArray(data.results) ? data.results : []
   const tally = new Map()
   for (const pulse of pulses) {
