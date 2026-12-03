@@ -16,3 +16,5 @@ The file holds aggregated public data only: no keys, no raw indicators, no IP ad
 If one source fails, the other is still published and the failed one is marked `ok: false`. If both fail, nothing is published and the previous file stays up.
 
 Keys live in the repository's Actions secrets (`OTX_API_KEY`, `CLOUDFLARE_API_TOKEN`). The workflow publishes with the Pages artifact, so runs make no commits. Its last step re-enables the workflow through the API so the schedule is not switched off after 60 days without activity.
+
+The website also builds this feed itself on its own server and uses this file as a backup. The schedule here stays in place for that purpose.
